@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import usersApi from '../../api/users';
+import windowsApi from '../../api/windows';
 import useToast from '../../hooks/useToast';
 import { useAuth } from '../../hooks/useAuth';
 import { ROLES } from '../../constants/roles';
@@ -47,6 +48,8 @@ export default function UserManagementPage() {
   const [addUserContactNumber, setAddUserContactNumber] = useState('');
   const [addUserContactError, setAddUserContactError] = useState('');
   const [addUserRole, setAddUserRole] = useState(ROLES.STAFF);
+  const [addUserWindow, setAddUserWindow] = useState('');
+  const [activeWindows, setActiveWindows] = useState([]);
 
   // Add Student Form State
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
@@ -136,6 +139,12 @@ export default function UserManagementPage() {
       }
     }
     loadData();
+    windowsApi
+      .list({ is_active: true })
+      .then((list) => {
+        if (!ignore) setActiveWindows(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
     return () => {
       ignore = true;
     };
@@ -209,6 +218,7 @@ export default function UserManagementPage() {
     setAddUserContactNumber('');
     setAddUserContactError('');
     setAddUserRole(ROLES.STAFF);
+    setAddUserWindow('');
     setIsAddUserOpen(false);
   };
 
@@ -283,6 +293,9 @@ export default function UserManagementPage() {
         last_name: lastName,
         name_extension: nameExtension,
         ...(contactNo ? { contact_number: contactNo } : {}),
+        ...(addUserRole === ROLES.STAFF && addUserWindow
+          ? { assigned_window: addUserWindow }
+          : { assigned_window: null }),
       };
 
       const res = await usersApi.create(payload);
@@ -884,7 +897,12 @@ export default function UserManagementPage() {
               <div>
                 <CustomSelectDropdown
                   value={addUserRole}
-                  onChange={setAddUserRole}
+                  onChange={(nextRole) => {
+                    setAddUserRole(nextRole);
+                    if (nextRole !== ROLES.STAFF) {
+                      setAddUserWindow('');
+                    }
+                  }}
                   buttonClassName="add-user-select"
                   options={[
                     { value: ROLES.REGISTRAR, label: 'Registrar Frontdesk' },
@@ -894,6 +912,29 @@ export default function UserManagementPage() {
                 />
               </div>
             </div>
+
+            {addUserRole === ROLES.STAFF && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Assigned Window <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <CustomSelectDropdown
+                  value={addUserWindow}
+                  onChange={setAddUserWindow}
+                  buttonClassName="add-user-select"
+                  options={[
+                    { value: '', label: 'Unassigned (No specific window)' },
+                    ...activeWindows.map((w) => ({
+                      value: String(w.id),
+                      label:
+                        Array.isArray(w.assigned_courses) && w.assigned_courses.length > 0
+                          ? `${w.name} — ${w.assigned_courses.join(', ')}`
+                          : w.name,
+                    })),
+                  ]}
+                />
+              </div>
+            )}
 
             <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex items-center gap-2">
               <span className="font-bold text-slate-800 capitalize">{addUserRole} Role:</span>
