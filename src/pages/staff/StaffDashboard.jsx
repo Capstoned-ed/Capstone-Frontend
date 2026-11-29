@@ -24,7 +24,13 @@ import requestsApi, {
 import { useAuth } from '../../hooks/useAuth';
 import clearancesApi from '../../api/clearances';
 import ProcessRequestModal from '../../components/admin/ProcessRequestModal';
-import { StaffRequestsTable, StaffSearchFilter } from '../../components/staff';
+import {
+  StaffRequestsTable,
+  StaffSearchFilter,
+  StaffWindowBadge,
+  getStaffWindowInfo,
+  isRequestInStaffWindow,
+} from '../../components/staff';
 import PredictedInsightCard from '../../components/admin/PredictedInsightCard';
 import useToast from '../../hooks/useToast';
 import useSilentSync from '../../hooks/useSilentSync';
@@ -278,6 +284,7 @@ export default function StaffDashboard() {
           }
           return true;
         })
+        .filter((r) => isRequestInStaffWindow(r, user))
         .sort(sortRequestsNewestFirst);
 
         setRequestsList(enriched);
@@ -766,6 +773,9 @@ export default function StaffDashboard() {
               <p className="staff-dash-hero-desc">
                 Manage and process student document requests
               </p>
+              <div className="mt-2.5">
+                <StaffWindowBadge user={user} variant="dark" />
+              </div>
             </div>
           </div>
         </div>
@@ -1210,11 +1220,18 @@ export default function StaffDashboard() {
             onOpenProcess={handleOpenProcess}
             actionType="view"
             onArchive={handleArchiveRequest}
-            emptyMessage={
-              selectedCalendarDate
-                ? `No assigned requests found for ${selectedCalendarDate}.`
-                : 'No document requests currently assigned to you.'
-            }
+            emptyMessage={(() => {
+              if (selectedCalendarDate) {
+                return `No assigned requests found for ${selectedCalendarDate}.`;
+              }
+              const winInfo = getStaffWindowInfo(user);
+              if (winInfo.hasWindow) {
+                return winInfo.courses.length > 0
+                  ? `No document requests found for ${winInfo.name} (${winInfo.courses.join(', ')}).`
+                  : `${winInfo.name} has no courses configured yet.`;
+              }
+              return 'No document requests currently assigned to you.';
+            })()}
           />
         </div>
       </div>

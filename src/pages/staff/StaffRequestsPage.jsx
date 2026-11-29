@@ -32,7 +32,12 @@ import useToast from '../../hooks/useToast';
 import ProcessRequestModal from '../../components/admin/ProcessRequestModal';
 import CourseSelectDropdown, { USTP_COURSE_GROUPS, USTP_COURSE_CODE_MAP } from '../../components/admin/CourseSelectDropdown';
 import BatchUpdateModal from '../../components/common/BatchUpdateModal';
-import { StaffRequestsTable, StaffSearchFilter } from '../../components/staff';
+import {
+  StaffRequestsTable,
+  StaffSearchFilter,
+  StaffWindowBadge,
+  isRequestInStaffWindow,
+} from '../../components/staff';
 import {
   REQUEST_STATUS,
   REQUEST_STATUSES,
@@ -180,7 +185,9 @@ export default function StaffRequestsPage() {
         }),
       ]);
 
-      const fresh = Array.isArray(requestsRes) ? requestsRes : [];
+      const fresh = (Array.isArray(requestsRes) ? requestsRes : []).filter((r) =>
+        isRequestInStaffWindow(r, user)
+      );
       setRawRequests((prev) => (areRequestListsEqual(prev, fresh) ? prev : fresh));
       setCredentialTypes((prev) => (prev.length === credTypesRes.length ? prev : credTypesRes));
       setClearances((prev) => (prev.length === clearancesRes.length ? prev : clearancesRes));
@@ -1483,6 +1490,9 @@ export default function StaffRequestsPage() {
               ? 'Review past completed and claimed credential requests'
               : 'Review, verify, and process credential requests in your queue'}
           </p>
+          <div className="mt-2">
+            <StaffWindowBadge user={user} variant="light" />
+          </div>
         </div>
 
         {/* Upper Right: Active Requests vs Request History */}
