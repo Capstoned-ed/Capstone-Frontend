@@ -545,25 +545,36 @@ export default function RegistrarDashboard() {
                       <thead>
                         <tr className="staff-table-head-row">
                           <th className="staff-table-th left">Staff Members</th>
-                          <th className="staff-table-th center">Completed</th>
+                          <th className="staff-table-th center">Assigned</th>
                           <th className="staff-table-th center">Processing</th>
-                          <th className="staff-table-th center">Pending</th>
+                          <th className="staff-table-th center">Ready for Release</th>
+                          <th className="staff-table-th center">Completed</th>
                         </tr>
                       </thead>
                       <tbody className="staff-table-tbody">
                         {paginatedStaffMetrics.map((staff) => (
-                          <tr key={staff.name} className="staff-table-row">
+                          <tr key={staff.id || staff.username || staff.name} className="staff-table-row">
                             <td className="staff-table-name">
-                              {staff.name}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span>{staff.name}</span>
+                                {staff.assignedWindowName && (
+                                  <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded">
+                                    {staff.assignedWindowName}
+                                  </span>
+                                )}
+                              </div>
                             </td>
-                            <td className="staff-table-completed">
-                              {staff.completed}
+                            <td className="staff-table-avg text-center">
+                              {staff.assigned ?? 0}
                             </td>
                             <td className="staff-table-pending">
                               {(staff.processing ?? 0) + (staff.forProcessing ?? 0)}
                             </td>
                             <td className="staff-table-pending">
-                              {staff.pending}
+                              {staff.readyForRelease ?? 0}
+                            </td>
+                            <td className="staff-table-completed">
+                              {staff.completed ?? 0}
                             </td>
                           </tr>
                         ))}

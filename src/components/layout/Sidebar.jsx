@@ -199,6 +199,16 @@ export default function Sidebar({ isCollapsed, onToggle, onNavigate }) {
             </svg>
           ),
         },
+        {
+          label: 'Window Management',
+          to: ROUTES.ADMIN.WINDOWS,
+          icon: (
+            <svg className="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 10h16M10 4v16" />
+            </svg>
+          ),
+        },
       ];
     }
 

@@ -30,6 +30,7 @@ import ReleasePage from './pages/staff/ReleasePage';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserManagementPage from './pages/admin/UserManagementPage';
+import WindowManagementPage from './pages/admin/WindowManagementPage';
 import AdminProcessingCalendarPage from './pages/admin/ProcessingCalendarPage';
 import AnalyticsGraphsPage from './pages/admin/AnalyticsGraphsPage';
 
@@ -151,6 +152,7 @@ export default function App() {
                   <Route path={ROUTES.ADMIN.ANALYTICS} element={<AnalyticsGraphsPage />} />
                   <Route path={ROUTES.ADMIN.CALENDAR} element={<AdminProcessingCalendarPage />} />
                   <Route path={ROUTES.ADMIN.USERS} element={<UserManagementPage />} />
+                  <Route path={ROUTES.ADMIN.WINDOWS} element={<WindowManagementPage />} />
                 </Route>
 
                 <Route element={<RoleRoute allowedRoles={[ROLES.REGISTRAR]} />}>

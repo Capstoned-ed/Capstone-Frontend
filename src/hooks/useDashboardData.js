@@ -66,16 +66,27 @@ function isForProcessingRequest(r) {
   );
 }
 
+function isReadyForReleaseRequest(r) {
+  if (!r) return false;
+  const s = (r.status || '').toUpperCase().trim();
+  return (
+    s === 'READY_FOR_RELEASE' ||
+    s === 'READY FOR RELEASE' ||
+    s === 'READY_FOR_PICKUP' ||
+    s === 'READY FOR PICKUP' ||
+    s === 'FOR_RELEASE' ||
+    s === 'FOR RELEASE' ||
+    s === 'RELEASING'
+  );
+}
+
 function isProcessingRequest(r) {
   if (!r) return false;
-  if (isForProcessingRequest(r)) return false;
+  if (isForProcessingRequest(r) || isReadyForReleaseRequest(r)) return false;
   const s = (r.status || '').toUpperCase().trim();
   return (
     s === 'PROCESSING' ||
-    s.includes('PREPARATION') ||
-    s.includes('RELEASE') ||
-    s.includes('PICKUP') ||
-    s.includes('READY')
+    s.includes('PREPARATION')
   );
 }
 
@@ -260,12 +271,43 @@ export default function useDashboardData() {
         setStatusDistribution(computedStatusDistribution);
 
         // -------------------------------------------------------------
-        // 2. Compute Dynamic Staff Performance Metrics (strictly STAFF role, sorted descending)
+        // 2. Compute Dynamic Staff Performance Metrics
+        //    - Registrar Frontdesk: STAFF users only
+        //    - Admin: both STAFF and REGISTRAR users
         // -------------------------------------------------------------
+        const isAdminViewer =
+          String(user?.role || '').toLowerCase() === ROLES.ADMIN;
         const staffUsers = users.filter((u) => {
           const r = String(u.role || '').toLowerCase();
+          if (isAdminViewer) {
+            return (
+              r === ROLES.STAFF ||
+              r === 'staff' ||
+              r === ROLES.REGISTRAR ||
+              r === 'registrar'
+            );
+          }
           return r === ROLES.STAFF || r === 'staff';
         });
+
+        const isRequestMatchedToMember = (req, member) => {
+          if (isRequestAssignedToUser(req, member, {}, users)) {
+            return true;
+          }
+          const memberRole = String(member.role || '').toLowerCase();
+          if (memberRole === ROLES.REGISTRAR || memberRole === 'registrar') {
+            const approvedById =
+              req.approved_by ?? req.raw?.approved_by ?? null;
+            if (
+              approvedById !== null &&
+              approvedById !== undefined &&
+              String(approvedById) === String(member.id)
+            ) {
+              return true;
+            }
+          }
+          return false;
+        };
 
         const computeStaffMetricsList = (reqList) =>
           staffUsers
@@ -276,21 +318,41 @@ export default function useDashboardData() {
                   : staff.full_name || staff.first_name || staff.username;
 
               const staffReqs = reqList.filter((r) =>
-                isRequestAssignedToUser(r, staff, {}, users)
+                isRequestMatchedToMember(r, staff)
               );
 
-              const completedReqs = staffReqs.filter((r) => isCompletedRequest(r));
+              const completedReqs = staffReqs.filter((r) =>
+                isCompletedRequest(r)
+              );
               const staffCompleted = completedReqs.length;
-              const remainingReqs = staffReqs.filter((r) => !isCompletedRequest(r));
-              const staffForProcessing = remainingReqs.filter((r) => isForProcessingRequest(r)).length;
-              const staffProcessing = remainingReqs.filter((r) => isProcessingRequest(r)).length;
+              const remainingReqs = staffReqs.filter(
+                (r) => !isCompletedRequest(r)
+              );
+              const staffReadyForRelease = remainingReqs.filter((r) =>
+                isReadyForReleaseRequest(r)
+              ).length;
+              const staffForProcessing = remainingReqs.filter((r) =>
+                isForProcessingRequest(r)
+              ).length;
+              const staffProcessing = remainingReqs.filter((r) =>
+                isProcessingRequest(r)
+              ).length;
               const staffPending = remainingReqs.filter(
-                (r) => !isForProcessingRequest(r) && !isProcessingRequest(r)
+                (r) =>
+                  !isReadyForReleaseRequest(r) &&
+                  !isForProcessingRequest(r) &&
+                  !isProcessingRequest(r)
               ).length;
 
               return {
+                id: staff.id,
+                username: staff.username,
+                role: String(staff.role || '').toLowerCase(),
+                assignedWindowName: staff.assigned_window_name || null,
                 name: displayName,
+                assigned: staffReqs.length,
                 completed: staffCompleted,
+                readyForRelease: staffReadyForRelease,
                 forProcessing: staffForProcessing,
                 processing: staffProcessing,
                 pending: staffPending,
@@ -300,8 +362,8 @@ export default function useDashboardData() {
               if (b.completed !== a.completed) {
                 return b.completed - a.completed;
               }
-              const bTotal = b.completed + b.forProcessing + b.processing + b.pending;
-              const aTotal = a.completed + a.forProcessing + a.processing + a.pending;
+              const bTotal = b.assigned;
+              const aTotal = a.assigned;
               return bTotal - aTotal;
             });
 
@@ -368,6 +430,7 @@ export default function useDashboardData() {
 
         const weeklyWithBuckets = computeStaffMetricsList(weeklyReqs).map((entry) => {
           const staffObj = staffUsers.find((u) => {
+            if (entry.id && String(u.id) === String(entry.id)) return true;
             const dn =
               u.first_name && u.last_name
                 ? `${u.first_name} ${u.last_name}`
@@ -380,7 +443,7 @@ export default function useDashboardData() {
           });
           if (staffObj) {
             weeklyReqs
-              .filter((r) => isRequestAssignedToUser(r, staffObj, {}, users) && isCompletedRequest(r))
+              .filter((r) => isRequestMatchedToMember(r, staffObj) && isCompletedRequest(r))
               .forEach((r) => {
                 const d = parseReqActivityDate(r);
                 if (d) {
@@ -400,6 +463,7 @@ export default function useDashboardData() {
 
         const monthlyWithBuckets = computeStaffMetricsList(monthlyReqs).map((entry) => {
           const staffObj = staffUsers.find((u) => {
+            if (entry.id && String(u.id) === String(entry.id)) return true;
             const dn =
               u.first_name && u.last_name
                 ? `${u.first_name} ${u.last_name}`
@@ -412,7 +476,7 @@ export default function useDashboardData() {
           });
           if (staffObj) {
             yearReqs
-              .filter((r) => isRequestAssignedToUser(r, staffObj, {}, users) && isCompletedRequest(r))
+              .filter((r) => isRequestMatchedToMember(r, staffObj) && isCompletedRequest(r))
               .forEach((r) => {
                 const d = parseReqActivityDate(r);
                 if (d) {

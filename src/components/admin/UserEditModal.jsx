@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ROLES } from '../../constants/roles';
 import usersApi from '../../api/users';
+import windowsApi from '../../api/windows';
 import useToast from '../../hooks/useToast';
 import { useAuth } from '../../hooks/useAuth';
 import CustomSelectDropdown from '../common/CustomSelectDropdown';
@@ -58,11 +59,26 @@ function EditUserForm({ user, onClose, onUserUpdated, existingUsers = [] }) {
     contact_number: user.contact_number || cachedStaff.contact_number || '',
     birth_date: user.birth_date || cachedStaff.birth_date || '',
     role: user.role || ROLES.STAFF,
+    assigned_window: user.assigned_window ? String(user.assigned_window) : '',
     is_active: user.is_active ?? true,
   });
 
+  const [activeWindows, setActiveWindows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    let ignore = false;
+    windowsApi
+      .list({ is_active: true })
+      .then((list) => {
+        if (!ignore) setActiveWindows(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const checkUserIdDuplicate = (val) => {
     const clean = String(val || '').trim();
@@ -159,6 +175,10 @@ function EditUserForm({ user, onClose, onUserUpdated, existingUsers = [] }) {
         contact_number: formData.contact_number.trim(),
         birth_date: formData.birth_date || null,
         role: formData.role,
+        assigned_window:
+          String(formData.role || '').toLowerCase() === ROLES.STAFF && formData.assigned_window
+            ? formData.assigned_window
+            : null,
         is_active: formData.is_active,
       };
 
@@ -177,6 +197,10 @@ function EditUserForm({ user, onClose, onUserUpdated, existingUsers = [] }) {
         contact_number: formData.contact_number.trim(),
         birth_date: formData.birth_date || null,
         role: formData.role,
+        assigned_window:
+          String(formData.role || '').toLowerCase() === ROLES.STAFF && formData.assigned_window
+            ? formData.assigned_window
+            : null,
         is_active: formData.is_active,
       };
 
@@ -444,7 +468,11 @@ function EditUserForm({ user, onClose, onUserUpdated, existingUsers = [] }) {
           value={formData.role}
           onChange={(val) => {
             if (isSelf || loading) return;
-            setFormData((prev) => ({ ...prev, role: val }));
+            setFormData((prev) => ({
+              ...prev,
+              role: val,
+              assigned_window: val === ROLES.STAFF ? prev.assigned_window : '',
+            }));
           }}
           buttonClassName={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 ${isSelf ? 'opacity-60 cursor-not-allowed bg-slate-100' : ''}`}
           options={[
@@ -461,6 +489,34 @@ function EditUserForm({ user, onClose, onUserUpdated, existingUsers = [] }) {
             : 'Process approved requests, prepare documents, and update statuses'}
         </p>
       </div>
+
+      {/* Assigned Window (Staff Only) */}
+      {String(formData.role || '').toLowerCase() === ROLES.STAFF && (
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Assigned Window <span className="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <CustomSelectDropdown
+            disabled={loading}
+            value={formData.assigned_window}
+            onChange={(val) => {
+              if (loading) return;
+              setFormData((prev) => ({ ...prev, assigned_window: val }));
+            }}
+            buttonClassName="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            options={[
+              { value: '', label: 'Unassigned (No specific window)' },
+              ...activeWindows.map((w) => ({
+                value: String(w.id),
+                label:
+                  Array.isArray(w.assigned_courses) && w.assigned_courses.length > 0
+                    ? `${w.name} — ${w.assigned_courses.join(', ')}`
+                    : w.name,
+              })),
+            ]}
+          />
+        </div>
+      )}
 
       {/* Active Status Checkbox */}
       <div className="pt-2">

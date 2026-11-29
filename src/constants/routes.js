@@ -37,6 +37,7 @@ export const ROUTES = {
     ANALYTICS: '/admin/analytics',
     CALENDAR: '/admin/calendar',
     USERS: '/admin/users',
+    WINDOWS: '/admin/windows',
   },
 
   NOTIFICATIONS: '/notifications',
