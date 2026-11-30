@@ -63,15 +63,20 @@ export default function DailyForecastBanner() {
       ? dailyData.expected_requests
       : Math.round(Number(matchedItem.predicted_requests) || 0);
 
+  const dailyCapacity =
+    typeof dailyData?.daily_capacity === 'number'
+      ? dailyData.daily_capacity
+      : 40;
+
   const expectedProcessed =
     typeof dailyData?.expected_processed === 'number'
       ? dailyData.expected_processed
-      : 12;
+      : Math.min(expectedRequests, dailyCapacity);
 
   const projectedUnfinished =
     typeof dailyData?.projected_unfinished === 'number'
       ? dailyData.projected_unfinished
-      : Math.max(0, expectedRequests - expectedProcessed);
+      : Math.max(0, expectedRequests - dailyCapacity);
 
   const isOverCapacity =
     typeof dailyData?.is_over_capacity === 'boolean'
@@ -168,6 +173,9 @@ export default function DailyForecastBanner() {
               </p>
               <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
                 ~{expectedProcessed}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Daily capacity: {dailyCapacity}/day
               </p>
             </div>
 
