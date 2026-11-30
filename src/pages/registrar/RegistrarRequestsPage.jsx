@@ -6,6 +6,7 @@ import usersApi from '../../api/users';
 import clearancesApi, { getClearanceAttachment } from '../../api/clearances';
 import ProcessRequestModal from '../../components/admin/ProcessRequestModal';
 import BatchUpdateModal from '../../components/common/BatchUpdateModal';
+import DailyForecastBanner from '../../components/common/DailyForecastBanner';
 import TablePagination from '../../components/common/TablePagination';
 import ExpandableDocList from '../../components/common/ExpandableDocList';
 import ExpandableRequestId from '../../components/common/ExpandableRequestId';
@@ -1478,6 +1479,7 @@ export default function RegistrarRequestsPage() {
 
       {activeTab === 'active' ? (
         <>
+          <DailyForecastBanner />
           <div className="batch-header-card">
         <div className="batch-title-row">
           <div className="batch-icon-badge">

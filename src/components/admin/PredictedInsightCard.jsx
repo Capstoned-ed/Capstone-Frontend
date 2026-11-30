@@ -1,5 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import requestsApi from '../../api/requests';
+import {
+  HISTORICAL_BASELINE_FORECAST,
+  getTodayManila,
+  getNextOperatingDay,
+  computeWorkloadTier,
+  getWorkloadTierStyle,
+} from '../../utils/forecastUtils';
 
 export default function PredictedInsightCard() {
   const [loading, setLoading] = useState(true);
@@ -48,15 +55,7 @@ export default function PredictedInsightCard() {
   );
 
   // Compute daily forecast list with graceful operational defaults
-  const forecastList = isLive
-    ? dailyData.forecast
-    : [
-        { date: '', weekday: 'Monday', predicted_requests: 35 },
-        { date: '', weekday: 'Tuesday', predicted_requests: 28 },
-        { date: '', weekday: 'Wednesday', predicted_requests: 24 },
-        { date: '', weekday: 'Thursday', predicted_requests: 23 },
-        { date: '', weekday: 'Friday', predicted_requests: 23 },
-      ];
+  const forecastList = isLive ? dailyData.forecast : HISTORICAL_BASELINE_FORECAST;
 
   // Peak day calculation
   const peakDayObj = forecastList.reduce((max, item) =>
@@ -70,47 +69,6 @@ export default function PredictedInsightCard() {
   const weeklyTotal = dailyData?.total_predicted_requests ||
     forecastList.reduce((sum, d) => sum + (d.predicted_requests || 0), 0);
   const dailyAvg = Math.round(weeklyTotal / Math.max(1, forecastList.length));
-
-  // Next operating day: compute strictly in Asia/Manila, advancing at least +1 day and skipping weekends
-  const getTodayManila = () => {
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Manila',
-        weekday: 'long',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      });
-      const parts = formatter.formatToParts(new Date());
-      const partMap = {};
-      parts.forEach((p) => { partMap[p.type] = p.value; });
-      return {
-        weekday: partMap.weekday || 'Monday',
-        iso: `${partMap.year}-${partMap.month}-${partMap.day}`,
-      };
-    } catch {
-      const d = new Date();
-      const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      return {
-        weekday: weekdays[d.getDay()],
-        iso: d.toISOString().split('T')[0],
-      };
-    }
-  };
-
-  const getNextOperatingDay = (todayWeekday) => {
-    switch (todayWeekday) {
-      case 'Monday': return 'Tuesday';
-      case 'Tuesday': return 'Wednesday';
-      case 'Wednesday': return 'Thursday';
-      case 'Thursday': return 'Friday';
-      case 'Friday':
-      case 'Saturday':
-      case 'Sunday':
-      default:
-        return 'Monday';
-    }
-  };
 
   const todayManila = getTodayManila();
   const targetNextWeekday = getNextOperatingDay(todayManila.weekday);
@@ -147,43 +105,9 @@ export default function PredictedInsightCard() {
     monthlyData?.total_predicted_requests ||
     Math.round(dailyAvg * operatingDays);
 
-  // Standardized Workload Severity Classification (Light <= 40, Moderate 41-70, Heavy > 70 req/day)
-  const computeWorkloadTier = (totalRequests, opDays = 1) => {
-    const dailyRate = (Number(totalRequests) || 0) / Math.max(1, Number(opDays) || 1);
-    if (dailyRate <= 40) return 'Light';
-    if (dailyRate <= 70) return 'Moderate';
-    return 'Heavy';
-  };
-
   const workloadTier = monthlyData?.workload_classification ||
     monthlyData?.workload_level ||
     computeWorkloadTier(monthlyTotal, operatingDays);
-
-  // Workload badge color helper (Light: Blue, Moderate: Orange, Heavy: Red)
-  const getWorkloadTierStyle = (tier) => {
-    switch (String(tier || '').toLowerCase()) {
-      case 'light':
-        return {
-          badge: 'bg-blue-50 text-blue-700 border-blue-200',
-          dot: 'bg-blue-500',
-          text: 'text-blue-700',
-        };
-      case 'heavy':
-      case 'very heavy':
-        return {
-          badge: 'bg-red-50 text-red-700 border-red-200',
-          dot: 'bg-red-500',
-          text: 'text-red-700',
-        };
-      case 'moderate':
-      default:
-        return {
-          badge: 'bg-yellow-50 text-yellow-800 border-yellow-300',
-          dot: 'bg-yellow-400',
-          text: 'text-yellow-800',
-        };
-    }
-  };
 
   return (
     <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 border-l-4 border-l-[#00007F] shadow-sm">
