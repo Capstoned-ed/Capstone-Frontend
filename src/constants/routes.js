@@ -38,6 +38,7 @@ export const ROUTES = {
     CALENDAR: '/admin/calendar',
     USERS: '/admin/users',
     WINDOWS: '/admin/windows',
+    CREDENTIALS: '/admin/credentials',
   },
 
   NOTIFICATIONS: '/notifications',

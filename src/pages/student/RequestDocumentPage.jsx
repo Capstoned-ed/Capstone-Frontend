@@ -683,9 +683,9 @@ export default function RequestDocumentPage() {
     let ignore = false;
     async function loadCredTypes() {
       try {
-        const types = await credentialTypesApi.list({ include_inactive: true });
+        const types = await credentialTypesApi.list();
         if (!ignore && Array.isArray(types) && types.length > 0) {
-          setCredentialTypes(types);
+          setCredentialTypes(types.filter((t) => t.is_active !== false));
         }
       } catch {
         // Fallback gracefully
@@ -710,8 +710,9 @@ export default function RequestDocumentPage() {
   };
 
   const isCredentialActive = (docName, typesList = credentialTypes) => {
+    if (!Array.isArray(typesList) || typesList.length === 0) return true;
     const record = getCredentialTypeRecord(docName, typesList);
-    if (!record) return true;
+    if (!record) return false;
     return record.is_active !== false;
   };
 
@@ -2137,7 +2138,8 @@ export default function RequestDocumentPage() {
                           c !== 'gpa' &&
                           c !== 'units' &&
                           c !== 'endorse' &&
-                          c !== 'grades'
+                          c !== 'grades' &&
+                          ctype.is_active !== false
                         );
                       })
                       .map((ctype) => {

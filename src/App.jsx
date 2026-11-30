@@ -153,6 +153,7 @@ export default function App() {
                   <Route path={ROUTES.ADMIN.CALENDAR} element={<AdminProcessingCalendarPage />} />
                   <Route path={ROUTES.ADMIN.USERS} element={<UserManagementPage />} />
                   <Route path={ROUTES.ADMIN.WINDOWS} element={<WindowManagementPage />} />
+                  <Route path={ROUTES.ADMIN.CREDENTIALS} element={<RegistrarCredentialsPage />} />
                 </Route>
 
                 <Route element={<RoleRoute allowedRoles={[ROLES.REGISTRAR]} />}>

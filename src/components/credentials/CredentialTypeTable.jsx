@@ -16,8 +16,11 @@ export default function CredentialTypeTable({
   activatingId = null,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [showInactive, setShowInactive] = useState(false);
   const [showAll, setShowAll] = useState(false);
+
+  const activeCount = credentialTypes.filter((t) => t.is_active !== false).length;
+  const inactiveCount = credentialTypes.filter((t) => t.is_active === false).length;
 
   const formatCurrency = (amount) => {
     const val = Number(amount) || 0;
@@ -30,6 +33,8 @@ export default function CredentialTypeTable({
 
   const filteredTypes = credentialTypes
     .filter((type) => {
+      if (!showInactive && type.is_active === false) return false;
+
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -38,11 +43,7 @@ export default function CredentialTypeTable({
         type.name?.toLowerCase().includes(q) ||
         type.description?.toLowerCase().includes(q);
 
-      if (!matchesSearch) return false;
-
-      if (statusFilter === 'ACTIVE') return type.is_active;
-      if (statusFilter === 'INACTIVE') return !type.is_active;
-      return true;
+      return matchesSearch;
     })
     .sort(compareCredentialCodes);
 
@@ -74,29 +75,40 @@ export default function CredentialTypeTable({
           />
         </div>
 
-        {/* Filter Tabs */}
-        <div className="credentials-filter-tabs">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('ALL')}
-            className={`filter-tab ${statusFilter === 'ALL' ? 'active' : ''}`}
-          >
-            All ({credentialTypes.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('ACTIVE')}
-            className={`filter-tab ${statusFilter === 'ACTIVE' ? 'active' : ''}`}
-          >
-            Active ({credentialTypes.filter((t) => t.is_active).length})
-          </button>
+        {/* Active Count & Show Inactive Toggle */}
+        <div className="credentials-filter-tabs flex items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500 px-2">
+            Showing {showInactive ? credentialTypes.length : activeCount} {showInactive ? 'total' : 'active'}
+          </span>
           {canMutate && (
             <button
               type="button"
-              onClick={() => setStatusFilter('INACTIVE')}
-              className={`filter-tab ${statusFilter === 'INACTIVE' ? 'active' : ''}`}
+              onClick={() => setShowInactive((prev) => !prev)}
+              aria-pressed={showInactive}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                showInactive
+                  ? 'bg-[#0B0B36] text-white border-[#0B0B36] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+              }`}
+              title="Toggle visibility of deactivated credential types"
             >
-              Inactive ({credentialTypes.filter((t) => !t.is_active).length})
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  showInactive ? 'bg-amber-400' : 'bg-slate-300'
+                }`}
+              />
+              <span>Show Inactive</span>
+              {inactiveCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 text-[11px] font-bold rounded-full leading-none ${
+                    showInactive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {inactiveCount}
+                </span>
+              )}
             </button>
           )}
         </div>
@@ -148,14 +160,19 @@ export default function CredentialTypeTable({
                   colSpan={canMutate ? 6 : 5}
                   className="py-12 text-center text-sm text-slate-400 font-medium"
                 >
-                  {searchQuery || statusFilter !== 'ALL'
+                  {searchQuery
                     ? 'No credential types match your search criteria.'
-                    : 'No credential types configured in the catalog.'}
+                    : 'No active credential types configured in the catalog.'}
                 </td>
               </tr>
             ) : (
               (showAll ? filteredTypes : filteredTypes.slice(0, 10)).map((type) => (
-                <tr key={type.id} className="credentials-row">
+                <tr
+                  key={type.id}
+                  className={`credentials-row ${
+                    type.is_active === false ? 'bg-slate-50/80 opacity-75' : ''
+                  }`}
+                >
                   {/* Short Code */}
                   <td className="credentials-td">
                     <span className="badge-code">{type.doc_code || type.code}</span>
@@ -232,9 +249,9 @@ export default function CredentialTypeTable({
                             onClick={() => onActivate && onActivate(type)}
                             disabled={activatingId === type.id}
                             className="btn-action-activate disabled:opacity-50"
-                            title="Activate Credential Type"
+                            title="Reactivate Credential Type"
                           >
-                            {activatingId === type.id ? 'Activating...' : 'Activate'}
+                            {activatingId === type.id ? 'Reactivating...' : 'Reactivate'}
                           </button>
                         )}
                       </div>
