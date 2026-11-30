@@ -278,6 +278,7 @@ export default function useDashboardData() {
         const isAdminViewer =
           String(user?.role || '').toLowerCase() === ROLES.ADMIN;
         const staffUsers = users.filter((u) => {
+          if (u.is_active === false) return false;
           const r = String(u.role || '').toLowerCase();
           if (isAdminViewer) {
             return (
