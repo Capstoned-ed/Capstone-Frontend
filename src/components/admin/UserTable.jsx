@@ -43,6 +43,7 @@ export default function UserTable({
   const [currentPage, setCurrentPage] = useState(1);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showInactive, setShowInactive] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     if (propOnRetry) {
@@ -146,9 +147,12 @@ export default function UserTable({
   };
 
   // ONLY Admin, Registrar, and Staff accounts (exclude students from Staff & Role Management table)
+  const nonStudentUsers = users.filter((user) => user.role !== ROLES.STUDENT);
+  const inactiveCount = nonStudentUsers.filter((user) => user.is_active === false).length;
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const staffAndAdminUsers = users
-    .filter((user) => user.role !== ROLES.STUDENT)
+  const staffAndAdminUsers = nonStudentUsers
+    .filter((user) => (overviewOnly || !showInactive ? user.is_active !== false : true))
     .filter((user) => (roleFilter === 'ALL' ? true : user.role === roleFilter))
     .filter((user) => {
       if (!normalizedQuery) return true;
@@ -202,7 +206,13 @@ export default function UserTable({
         </div>
 
         {/* Search & Role Filter Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-[2.5fr_1fr] gap-3 w-full items-center">
+        <div
+          className={`grid grid-cols-1 gap-3 w-full items-center ${
+            overviewOnly
+              ? 'md:grid-cols-[2.5fr_1fr]'
+              : 'md:grid-cols-[2fr_1fr_auto]'
+          }`}
+        >
           <div className="relative w-full flex items-center">
             <svg
               className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -253,6 +263,41 @@ export default function UserTable({
               ]}
             />
           </div>
+
+          {!overviewOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowInactive((prev) => !prev);
+                setCurrentPage(1);
+              }}
+              aria-pressed={showInactive}
+              className={`h-[42px] px-3.5 rounded-lg text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                showInactive
+                  ? 'bg-[#0B0B36] text-white border-[#0B0B36] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50 shadow-xs'
+              }`}
+              title="Toggle visibility of deactivated accounts"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  showInactive ? 'bg-amber-400' : 'bg-slate-300'
+                }`}
+              />
+              <span>Show Inactive</span>
+              {inactiveCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 text-[11px] font-bold rounded-full leading-none ${
+                    showInactive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {inactiveCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -319,7 +364,9 @@ export default function UserTable({
                   return (
                     <tr
                       key={user.id}
-                      className="user-table-row"
+                      className={`user-table-row ${
+                        user.is_active === false ? 'bg-slate-50/80 opacity-75' : ''
+                      }`}
                     >
                       {/* Name */}
                       <td className="user-table-cell-name">
@@ -413,7 +460,7 @@ export default function UserTable({
                                   {actionLoadingId === user.id ? (
                                     <div className="w-3 h-3 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                                   ) : null}
-                                  <span>Activate</span>
+                                  <span>Reactivate</span>
                                 </button>
                               )}
                             </div>
