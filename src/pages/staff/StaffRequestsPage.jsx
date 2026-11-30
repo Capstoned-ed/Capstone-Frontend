@@ -32,6 +32,7 @@ import useToast from '../../hooks/useToast';
 import ProcessRequestModal from '../../components/admin/ProcessRequestModal';
 import CourseSelectDropdown, { USTP_COURSE_GROUPS, USTP_COURSE_CODE_MAP } from '../../components/admin/CourseSelectDropdown';
 import BatchUpdateModal from '../../components/common/BatchUpdateModal';
+import DailyForecastBanner from '../../components/common/DailyForecastBanner';
 import {
   StaffRequestsTable,
   StaffSearchFilter,
@@ -1480,6 +1481,8 @@ export default function StaffRequestsPage() {
 
   return (
     <div className="staff-req-container space-y-6">
+      <DailyForecastBanner />
+
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
