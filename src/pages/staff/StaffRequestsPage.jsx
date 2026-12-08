@@ -687,48 +687,17 @@ export default function StaffRequestsPage() {
     });
   }, [requests, archivedMap, historySearch, historyDocType]);
 
-  // Card 1: Requests assigned to this staff member (from Active queue: Processing up to For Releasing)
-  // Sorted by: MOST RECENTLY UPDATED / ACCEPTED / ASSIGNED AT THE VERY TOP!
+  // Unified Window Requests Queue (all verified/active requests matching Staff's assigned Window courses)
   const assignedRequests = useMemo(() => {
-    const assigned = activeRequests.filter((r) => {
+    const windowReqs = activeRequests.filter((r) => {
       const norm = normalizeToBackendStatus(r.rawStatus || r.status);
       if (norm === REQUEST_STATUS.RELEASED || isClaimedStatus(r) || isClaimedStatus(r.status) || isClaimedStatus(r.rawStatus)) {
         return false;
       }
-      return isRequestAssignedToUser(r, user, assignments, users);
+      return true;
     });
-    return filterRequestsBySearch(assigned, searchQuery, docTypeFilter, statusFilter).sort(sortRequestsNewestFirst);
-  }, [activeRequests, user, assignments, users, activityTimestamps, searchQuery, docTypeFilter, statusFilter]);
-
-  // Card 2: All unassigned requests (from Active queue)
-  const unassignedRequestsBase = useMemo(() => {
-    return activeRequests
-      .filter((r) => {
-        const isAssigned = isRequestAssignedToUser(r, user, assignments, users);
-        const hasStaff = Boolean(r.assigned_staff && r.assigned_staff.trim() !== '' && r.assigned_staff.toLowerCase() !== 'unassigned');
-        return !isAssigned && !hasStaff;
-      })
-      .sort(sortRequestsNewestFirst);
-  }, [activeRequests, user, assignments, users, activityTimestamps]);
-
-  const unassignedRequests = useMemo(() => {
-    let filtered = filterRequestsBySearch(unassignedRequestsBase, unassignedSearch, unassignedDocType, unassignedStatus);
-    if (unassignedCourseFilter) {
-      const selectedCode = (USTP_COURSE_CODE_MAP[unassignedCourseFilter] || unassignedCourseFilter).toLowerCase();
-      const selectedName = unassignedCourseFilter.toLowerCase();
-      filtered = filtered.filter((r) => {
-        const rCode = String(r.student_course_code || '').toLowerCase();
-        const rName = String(r.student_course || '').toLowerCase();
-        return (
-          rCode === selectedCode ||
-          rName === selectedName ||
-          rName.includes(selectedCode) ||
-          rName.includes(selectedName)
-        );
-      });
-    }
-    return filtered;
-  }, [unassignedRequestsBase, unassignedSearch, unassignedDocType, unassignedStatus, unassignedCourseFilter]);
+    return filterRequestsBySearch(windowReqs, searchQuery, docTypeFilter, statusFilter).sort(sortRequestsNewestFirst);
+  }, [activeRequests, searchQuery, docTypeFilter, statusFilter]);
 
   // Handlers for Archiving (Move to History) and Restoring
   const handleArchiveRequest = (item) => {
@@ -1540,11 +1509,11 @@ export default function StaffRequestsPage() {
 
       {activeTab === 'active' ? (
         <>
-          {/* Card 1: My Assigned Requests */}
+          {/* Unified Window Requests Queue */}
           <div ref={myAssignedRef} className="scroll-mt-6">
             <StaffRequestsTable
-              title="My Assigned Requests"
-              subtitle="Requests assigned to you that are ready for processing"
+              title="Window Requests Queue"
+              subtitle="Verified requests routed to your assigned window for processing"
               badgeCount={assignedRequests.length}
               loading={loading}
               error={error}
@@ -1568,7 +1537,7 @@ export default function StaffRequestsPage() {
               onOpenProcess={handleOpenProcess}
               actionType="view"
               onArchive={handleArchiveRequest}
-              emptyMessage="No requests currently assigned to you for processing."
+              emptyMessage="No active requests in your window queue for processing."
               enableSelection={true}
               isSelectionMode={selectionModeTable === 'assigned'}
               onToggleSelectionMode={() => {
@@ -1585,65 +1554,6 @@ export default function StaffRequestsPage() {
               onToggleSelectAll={() => handleToggleSelectAll(assignedRequests.slice(0, 10))}
             />
           </div>
-
-          {/* Card 2: Unassigned Requests Queue */}
-          <StaffRequestsTable
-            title="Unassigned Requests Queue"
-            subtitle="Incoming requests waiting to be claimed and processed"
-            badgeCount={unassignedRequests.length}
-            loading={loading}
-            error={error}
-            filteredRequests={unassignedRequests}
-            totalRequestsCount={unassignedRequestsBase.length}
-            searchControls={
-              <div className="space-y-3">
-                <StaffSearchFilter
-                  inline={true}
-                  searchQuery={unassignedSearch}
-                  setSearchQuery={setUnassignedSearch}
-                  docTypeFilter={unassignedDocType}
-                  setDocTypeFilter={setUnassignedDocType}
-                  statusFilter={unassignedStatus}
-                  setStatusFilter={setUnassignedStatus}
-                  credentialTypes={credentialTypes}
-                  requestStatuses={['Processing', 'For Release']}
-                  showStatusFilter={true}
-                />
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0">
-                    Filter by Course:
-                  </span>
-                  <div className="w-full sm:w-96">
-                    <CourseSelectDropdown
-                      value={unassignedCourseFilter}
-                      onChange={setUnassignedCourseFilter}
-                      allowClear={true}
-                      placeholder={`All Courses (${unassignedRequestsBase.length})`}
-                    />
-                  </div>
-                </div>
-              </div>
-            }
-            getStatusBadge={getStatusBadge}
-            onOpenProcess={handleOpenProcess}
-            actionType="claim"
-            onAction={handleClaimAndProcess}
-            emptyMessage="No unassigned requests found in queue."
-            enableSelection={true}
-            isSelectionMode={selectionModeTable === 'unassigned'}
-            onToggleSelectionMode={() => {
-              if (selectionModeTable === 'unassigned') {
-                setSelectionModeTable(null);
-                setSelectedIds(new Set());
-              } else {
-                setSelectionModeTable('unassigned');
-                setSelectedIds(new Set());
-              }
-            }}
-            selectedIds={selectedIds}
-            onToggleSelect={handleToggleSelect}
-            onToggleSelectAll={() => handleToggleSelectAll(unassignedRequests.slice(0, 10))}
-          />
         </>
       ) : (
         /* Card 3: Completed & Claimed Requests History */
@@ -1715,36 +1625,16 @@ export default function StaffRequestsPage() {
           <div className="h-4 w-px bg-white/20 hidden sm:block" />
 
           <div className="flex items-center gap-2">
-            {selectionModeTable === 'unassigned' ||
-              selectedRequestsList.every(
-                (r) =>
-                  !r.assigned_staff ||
-                  r.assigned_staff.trim() === '' ||
-                  r.assigned_staff.toLowerCase() === 'unassigned'
-              ) ? (
-              <button
-                type="button"
-                onClick={handleBatchClaimAndProcess}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer"
-                title="Assign selected requests to you and begin processing"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-                <span>Process This</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setBatchModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                <span>Update Status & Releasing Date</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setBatchModalOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <span>Update Status & Releasing Date</span>
+            </button>
             <button
               type="button"
               onClick={() => {
