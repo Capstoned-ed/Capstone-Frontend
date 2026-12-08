@@ -137,7 +137,7 @@ export default function Sidebar({ isCollapsed, onToggle, onNavigate }) {
           ),
         },
         {
-          label: 'Requests & Assignment',
+          label: 'Verify Requests',
           to: ROUTES.REGISTRAR.REQUESTS,
           icon: (
             <svg className="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

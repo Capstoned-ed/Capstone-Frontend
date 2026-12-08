@@ -120,10 +120,7 @@ export default function StaffDashboard() {
     if (!user) return;
     if (!isSilent && !requestsApi.getCachedList()?.length) setLoading(true);
     try {
-      const isStaffUser = String(user?.role || '').toLowerCase() === 'staff';
-      const requestsParam = isStaffUser
-        ? { assigned_to: user?.id || user?.username || 'me' }
-        : {};
+      const requestsParam = {};
       const [backendRequests, credTypesRes, clearancesRes] = await Promise.all([
         requestsApi.list(requestsParam).catch(() => []),
         requestsApi.getCredentialTypes().catch(() => []),
@@ -319,7 +316,6 @@ export default function StaffDashboard() {
 
     return list
       .filter((r) => !isClaimedStatus(r.rawStatus || r.status) && !isRequestArchived(r, archivedMap))
-      .filter((r) => isRequestAssignedToUser(r, user, assignments, usersList))
       .sort((a, b) => {
         const getAssignTime = (item) => {
           const keys = [item.tracking_number, item.id, item.rawId].filter(Boolean).map(String);
@@ -398,13 +394,10 @@ export default function StaffDashboard() {
     return requestsList.filter((r) => !isRequestArchived(r, archivedMap));
   }, [user, assignedRequests, requestsList, archivedMap]);
 
-  // All requests assigned to this user (or all requests for admin/master) - UNFILTERED by selected calendar date
+  // All window-routed requests for this user - UNFILTERED by selected calendar date
   const allUserRequests = useMemo(() => {
-    if (String(user?.role || '').toLowerCase() === 'staff') {
-      return requestsList.filter((r) => isRequestAssignedToUser(r, user, {}, usersList));
-    }
     return requestsList;
-  }, [user, requestsList, usersList]);
+  }, [requestsList]);
 
   const metrics = useMemo(() => {
     const isStaffRole = String(user?.role || '').toLowerCase() === 'staff';

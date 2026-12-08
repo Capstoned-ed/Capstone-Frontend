@@ -307,6 +307,45 @@ export default function useDashboardData() {
               return true;
             }
           }
+          if (
+            (memberRole === ROLES.STAFF || memberRole === 'staff') &&
+            Array.isArray(member.assigned_window_courses) &&
+            member.assigned_window_courses.length > 0
+          ) {
+            const s = String(req.rawStatus || req.status || '').toUpperCase().trim();
+            const isVerifiedQueue =
+              s === 'PAYMENT_VERIFIED' ||
+              s === 'PAYMENT VERIFIED' ||
+              s === 'PROCESSING' ||
+              s === 'FOR PROCESSING' ||
+              s === 'FOR_PROCESSING' ||
+              s === 'READY_FOR_RELEASE' ||
+              s === 'READY FOR RELEASE' ||
+              s === 'FOR_RELEASE' ||
+              s === 'FOR RELEASE' ||
+              s === 'RELEASED' ||
+              s === 'CLAIMED' ||
+              s === 'COMPLETED';
+            if (isVerifiedQueue) {
+              const allowedCourses = new Set(
+                member.assigned_window_courses
+                  .map((c) => String(c || '').trim().toLowerCase())
+                  .filter(Boolean)
+              );
+              const reqCourses = [
+                req.course,
+                req.course_code,
+                req.student_course_code,
+                req.raw?.course,
+                req.raw?.course_code,
+              ]
+                .filter(Boolean)
+                .map((c) => String(c).trim().toLowerCase());
+              if (reqCourses.some((c) => allowedCourses.has(c))) {
+                return true;
+              }
+            }
+          }
           return false;
         };
 
