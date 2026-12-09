@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import requestsApi, { extractDocumentItems } from '../../api/requests';
+import requestsApi, {
+  extractDocumentItems,
+  formatRequestRemarks,
+} from '../../api/requests';
 import TablePagination from './TablePagination';
 import { formatStatusDisplay } from '../../constants/workflowStatuses';
 
@@ -384,9 +387,22 @@ export default function StaffProcessManagementCard({
               </div>
 
               <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
-                  Requested Document(s)
-                </span>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Requested Document(s)
+                  </span>
+                  {(() => {
+                    const parsed = formatRequestRemarks(detailRequest.remarks);
+                    if (parsed.totalFee !== null) {
+                      return (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Total Fee: ₱{parsed.totalFee.toFixed(2)}
+                        </span>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
                 <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-1">
                   {extractDocumentItems(detailRequest, []).map((it, idx) => (
                     <div key={idx} className="flex justify-between text-xs">
@@ -429,16 +445,26 @@ export default function StaffProcessManagementCard({
                 </div>
               </div>
 
-              {detailRequest.remarks && (
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
-                    Remarks / Processing Notes
-                  </span>
-                  <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-wrap">
-                    {detailRequest.remarks}
-                  </p>
-                </div>
-              )}
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
+                  Remarks / Processing Notes
+                </span>
+                {(() => {
+                  const parsed = formatRequestRemarks(detailRequest.remarks);
+                  if (!parsed.displayText) {
+                    return (
+                      <p className="text-xs italic text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        No remarks or processing notes provided.
+                      </p>
+                    );
+                  }
+                  return (
+                    <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-wrap">
+                      {parsed.displayText}
+                    </p>
+                  );
+                })()}
+              </div>
             </div>
 
             <div className="px-6 py-3 border-t border-slate-100 flex justify-end">

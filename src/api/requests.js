@@ -1702,6 +1702,7 @@ export function formatCleanPurpose(text) {
   const withoutStaffNote = String(text).replace(/\|\s*Note:[\s\S]*$/i, '').trim();
   const sanitized = sanitizeRemarks(withoutStaffNote);
   const cleaned = sanitized
+    .replace(/\[Items:\[[\s\S]*?\]\]/gi, '')
     .replace(/^\[[^\]]+\]\s*/, '')
     .replace(/\[.*?\]/g, '')
     .replace(/Clearance verified by[^.]*\./gi, '')
@@ -1713,6 +1714,44 @@ export function formatCleanPurpose(text) {
     .replace(/\s+/g, ' ')
     .trim();
   return cleaned || 'For Personal File / Employment';
+}
+
+/**
+ * Parses raw request remarks into clean human-readable purpose/notes,
+ * stripping internal [Items:[...]] JSON and bracketed metadata tags.
+ */
+export function formatRequestRemarks(rawRemarks) {
+  const raw = String(rawRemarks || '');
+  const totalMatch = raw.match(/\[Total:\s*([\d.]+)\]/i);
+  const totalFee = totalMatch ? Number(totalMatch[1]) : null;
+
+  const noteMatch = raw.match(/\|\s*Note:\s*([\s\S]*)$/i);
+  const staffNote = noteMatch ? noteMatch[1].trim() : '';
+
+  const base = raw
+    .replace(/\|\s*Note:[\s\S]*$/i, '')
+    .replace(/\[Items:\[[\s\S]*?\]\]/gi, '')
+    .replace(/\[Copies:[^\]]+\]/gi, '')
+    .replace(/\[Total:[^\]]+\]/gi, '')
+    .replace(/\[Assigned(?:\s+to)?:[^\]]+\]/gi, '')
+    .replace(/\[(?:Date of Graduation|Graduation Date|Graduation):[^\]]+\]/gi, '')
+    .replace(/\[Release(?:\s+Date)?:[^\]]+\]/gi, '')
+    .replace(/^\[[^\]]+\]\s*/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\|+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const parts = [];
+  if (base) parts.push(base);
+  if (staffNote) parts.push(`Note: ${staffNote}`);
+
+  return {
+    purpose: base,
+    staffNote,
+    totalFee: Number.isFinite(totalFee) ? totalFee : null,
+    displayText: parts.join(' • '),
+  };
 }
 
 /**
