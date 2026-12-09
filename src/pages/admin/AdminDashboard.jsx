@@ -5,6 +5,7 @@ import RequestVolumeCard from '../../components/admin/RequestVolumeCard';
 import UserTable from '../../components/admin/UserTable';
 import TablePagination from '../../components/common/TablePagination';
 import StaffPerformanceExportButtons from '../../components/common/StaffPerformanceExportButtons';
+import StaffProcessManagementCard from '../../components/common/StaffProcessManagementCard';
 import useDashboardData from '../../hooks/useDashboardData';
 import { useAuth } from '../../hooks/useAuth';
 import { ROLES } from '../../constants/roles';
@@ -18,6 +19,7 @@ export default function AdminDashboard() {
     loading,
     error,
     statusDistribution,
+    staffMetrics,
     weeklyStaffMetrics,
     monthlyStaffMetrics,
     weeklyStaffPeriodLabel,
@@ -31,6 +33,8 @@ export default function AdminDashboard() {
   } = useDashboardData();
 
   const [staffMetricsMode, setStaffMetricsMode] = useState('weekly');
+  const [staffSectionTab, setStaffSectionTab] = useState('matrix');
+  const [selectedProcessStaffId, setSelectedProcessStaffId] = useState('ALL');
   const activeStaffMetrics =
     staffMetricsMode === 'monthly' ? monthlyStaffMetrics : weeklyStaffMetrics;
   const activeStaffPeriodLabel =
@@ -179,6 +183,32 @@ export default function AdminDashboard() {
             {/* Staff Performance Metrics Card directly inlined */}
             <div className="admin-card" style={{ overflowAnchor: 'none' }}>
               <div>
+                {/* Matrix vs Process Management Tab Switcher */}
+                <div className="flex flex-wrap items-center gap-2 mb-3 pb-2.5 border-b border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setStaffSectionTab('matrix')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      staffSectionTab === 'matrix'
+                        ? 'bg-[#0B0B36] text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Performance Overview (Matrix)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStaffSectionTab('process')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      staffSectionTab === 'process'
+                        ? 'bg-[#0B0B36] text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Staff Process Management
+                  </button>
+                </div>
+
                 {/* Header */}
                 <StaffPerformanceExportButtons
                   staffMetrics={activeStaffMetrics}
@@ -227,11 +257,22 @@ export default function AdminDashboard() {
                           <th className="staff-table-th center">Processing</th>
                           <th className="staff-table-th center">Ready for Release</th>
                           <th className="staff-table-th center">Completed</th>
+                          <th className="staff-table-th right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="staff-table-tbody">
                         {paginatedStaffMetrics.map((staff) => (
-                          <tr key={staff.id || staff.username || staff.name} className="staff-table-row">
+                          <tr
+                            key={staff.id || staff.username || staff.name}
+                            onClick={() => {
+                              if (staff.id) {
+                                setSelectedProcessStaffId(String(staff.id));
+                                setStaffSectionTab('process');
+                              }
+                            }}
+                            className="staff-table-row cursor-pointer hover:bg-indigo-50/40"
+                            title="Click to inspect handled document requests"
+                          >
                             <td className="staff-table-name">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span>{staff.name}</span>
@@ -263,6 +304,21 @@ export default function AdminDashboard() {
                             <td className="staff-table-completed">
                               {staff.completed ?? 0}
                             </td>
+                            <td className="staff-table-avg text-right">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (staff.id) {
+                                    setSelectedProcessStaffId(String(staff.id));
+                                    setStaffSectionTab('process');
+                                  }
+                                }}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
+                              >
+                                View Requests
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -281,6 +337,33 @@ export default function AdminDashboard() {
               )}
             </div>
           </div>
+
+          {staffSectionTab === 'process' && (
+            <div className="admin-card mt-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+                <div>
+                  <h3 className="text-base font-bold text-[#0B0B36]">
+                    Staff Process Management
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Inspect individual document requests handled and routed per staff member
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStaffSectionTab('matrix')}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  Back to Matrix
+                </button>
+              </div>
+              <StaffProcessManagementCard
+                staffMembers={staffMetrics}
+                selectedStaffId={selectedProcessStaffId}
+                onSelectStaff={setSelectedProcessStaffId}
+              />
+            </div>
+          )}
         </section>
 
         {/* Section 3: Request Volume */}
